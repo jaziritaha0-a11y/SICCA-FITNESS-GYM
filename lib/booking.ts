@@ -66,7 +66,7 @@ export function addHours(start: string, duration: number) {
 
 export function countBooked(slotId: string, bookings: Booking[]) {
   return bookings.filter(
-    (booking) => booking.slotId === slotId && booking.status !== 'refused'
+    (booking) => booking.slotId === slotId && booking.status === 'confirmed'
   ).length;
 }
 

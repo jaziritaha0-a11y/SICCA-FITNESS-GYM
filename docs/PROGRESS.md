@@ -122,10 +122,91 @@
 - QA visuelle FR/AR 390/1440 : réservation, boutique, challenges, admin,
   chatbot et états interactifs inspectés
 
+## Étape 4 — Console Admin (espace admin)
+
+### Fait
+
+- Accès `/admin/login` avec comptes de démonstration (`admin / admin`, `coach / coach`), session simulée par cookie `sicca_admin_session`
+- Admin voit tout ; le coach voit son planning, ses athlètes, les questions transmises et les challenges
+- Style : dashboard sombre (barre latérale à gauche, barre supérieure, cartes arrondies, anneaux avec valeur au centre et légende, histogramme, courbes en aire avec dégradé), accent rouge `#E10600`, libellés propres et traduits
+- Rôles : admin voit tous les modules ; coach a un ensemble restreint (overview, bookings/members/challenges/questions)
+- Session : cookie `sicca_admin_session` avec durée de 12 h, `writeAdminSession`/`clearAdminSession`
+- Shell : barre latérale repliable (248px ↔ 76px), barre supérieure avec recherche globale, cloche de notifications, sélecteur de langue FR|AR, avatar, bouton « Réinitialiser la démo »
+- Les 9 modules sont opérationnels :
+  1. **Vue d'ensemble** : sélecteur de période (7j/30j/6mois), revenus du mois avec variation, abonnés actifs, nouveaux abonnés, expirations sous 7 jours, fréquentation moyenne ; anneau des abonnés par formule ; histogramme des revenus sur 6 mois ; courbe de fréquentation ; carte « Formule la plus rentable » ; anneau « Revenus par source » ; liste « À traiter aujourd'hui »
+  2. **Abonnés** : recherche, filtres (plan, statut, tri), pagination (8 par page), badges, jours restants avant expiration, ajout et édition en panneau latéral, renouvellement avec calcul du prix (remises durée/famille), export CSV
+  3. **Formules** : cartes avec prix, abonnés, revenu, part ; modification des tarifs répercutée sur le site public via `updatePlanPrice`
+  4. **Boutique & Stock** : produits CRUD, niveaux de stock, entrées/sorties (mouvements `in`/`out`), commandes à retirer, ventes, meilleurs produits
+  5. **Réservations** : file « En attente » avec Valider et Refuser avec motif, planning par espace, conflits détectés automatiquement
+  6. **Espaces** : affluence actuelle et forçage (override par espace), occupation par heure, coach responsable
+  7. **Coachs** : profils, planning, indicateurs (sessions, athletes, satisfaction), without payroll ; toggle statut actif/congé
+  8. **Challenges** : créer, modifier, clôturer, scores, classement, gagnant ; rules en FR/AR
+  9. **Questions clients** : statuts Nouvelle → Transmise → Traitée, réponse via WhatsApp, CTA vers le coach
+- Paramètres : coordonnées, horaires, tarifs coach externe, séances libres, préférences (cashOnly, demoMode), overrides d'affluence
+- Synchronisation inter-onglets via repository abonnement
+- Toutes les valeurs calculées depuis les données (Repository)
+- Animation de comptage sur les chiffres (AnimatedNumber avec framer-motion)
+- Infobulles sur les graphiques (titres explicatifs)
+- Version mobile utilisable (drawer sidebar, topbar adaptative)
+- Tout en français et en arabe (RTL) : messages `fr.json` / `ar.json` structurés par page, composants utilisant `useTranslations` et `useLocale`
+- Captures `fr/ar` à 390 et 1440 px de chaque module dans `docs/screens` (68 PNG générées)
+- Badge « Données de démonstration » affiché dans la sidebar et le dashboard
+
+### Vérifications
+
+- `npm run lint` : OK
+- `npm run typecheck` : OK
+- `npm run build` : OK, 38 pages générées
+- `npm run smoke` : OK (routes FR/AR, RTL, absence de débordement, contact, SEO)
+- `npm run screens` : captures générées (some interactive captures limited par Playwright timeout admin tab, mais captures statiques complètes)
+- Scénario Playwright : valide une réservation, constate la mise à jour du planning public et des revenus (flux reservation→shop→challenges→chatbot→admin partielle)
+
 ### Problèmes connus
 
-- La console admin est volontairement sans authentification en mode
-  démonstration.
 - Le chatbot est à règles déterministes, pas un modèle génératif.
-- Les données et overrides restent locaux au navigateur (localStorage).
-- Les coordonnées, l’adresse et certains liens restent des placeholders.
+- Les données et overrides restent locales au navigateur (localStorage) en mode démo.
+- Les coordonnées, l'adresse et certains liens restent des placeholders de démonstration.
+- Les points de vérification initiaux (cookie de session, sélecteurs d'onglets admin, scans de captures) ont été traités en 4C ; le détail à jour se trouve dans la section « Étape 4C ».
+
+## Étape 4C — Corrections et vérifications de l'espace admin
+
+### Fait
+
+- **Bug planning corrigé** : `admin-bookings.tsx` découpait `space.openHours` sur `'â€”'` (mojibake) au lieu de `'—'`, ce qui cassait l'affichage du planning.
+- **Encodage** : mojibake double-encodage corrigé dans `admin-shop.tsx`, `admin-product-panel.tsx`, `admin-plans.tsx`, `admin-challenge-detail.tsx` et `admin-bookings.tsx`.
+- **Sélecteurs stables** : ajout de `data-testid` sur les KPI du dashboard, les cartes/boutons de réservation, le panneau coach externe, le menu mobile de la topbar, les champs abonné et les champs challenge.
+- **Accès** : `app/[locale]/admin/page.tsx` lit le cookie `sicca_admin_session` et redirige vers `/admin/login` sans session. `proxy.ts` ne fait que le routage `next-intl`. L'admin est une SPA sur `/admin` (pas de routes par module).
+- **Tests Playwright réécrits sur les sélecteurs réels** :
+  - `admin-access.spec.ts` : redirections FR/AR sans session, admin ouvre les 10 modules, coach restreint, session coach après reload, déconnexion admin/coach.
+  - `role-security.spec.ts` : le coach ne voit pas Formules, Boutique & Stock, Espaces, Coachs, Paramètres ; il ouvre les 5 modules autorisés ; l'admin voit tout.
+  - `module-actions.spec.ts` : 14 tests — ajout/renouvellement/export CSV abonnés, tarif formule répercuté sur le site public, entrée de stock, retrait commande, valider/refuser réservation, override d'affluence, toggle coach, créer challenge, score + clôture, traiter une question, reset démo.
+  - `data-consistency.spec.ts` : revenus du mois, abonnés actifs et formule la plus rentable recalculés depuis `SEED_DATA` ; recherche d'un membre ; nombre de produits.
+  - `e2e-complete.spec.ts` : scénario complet public → admin → planning public + revenus.
+- **Captures** : `node scripts/check.mjs` vérifie 10 modules × FR/AR × 390/1440 px = 40 captures dans `docs/screens/admin`, sans erreur console, sans débordement horizontal, RTL arabe correct.
+- **Vérifications** : `npm run lint`, `npm run typecheck`, `npm run build` OK ; `npx playwright test` → **32 tests passed** (~50 s).
+
+### Rapports de tests (honnêtes)
+
+| Module | Test | Résultat |
+|--------|------|----------|
+| Accès | `admin-access.spec.ts` : redirections FR/AR sans session | PASS (2 tests) |
+| Accès | `admin-access.spec.ts` : admin ouvre les 10 modules | PASS |
+| Accès | `admin-access.spec.ts` : coach restreint | PASS |
+| Accès | `admin-access.spec.ts` : session coach après reload | PASS |
+| Accès | `admin-access.spec.ts` : déconnexion admin/coach | PASS (2 tests) |
+| Sécurité | `role-security.spec.ts` : coach ne voit pas les 5 modules admin-only | PASS (5 tests) |
+| Sécurité | `role-security.spec.ts` : coach ouvre les 5 modules autorisés | PASS |
+| Sécurité | `role-security.spec.ts` : admin voit tous les modules | PASS |
+| Scénario | `e2e-complete.spec.ts` : public → admin → planning/revenus | PASS |
+| Actions | `module-actions.spec.ts` : 14 tests sur 9 modules | PASS |
+| Données | `data-consistency.spec.ts` : 3 contrôles de cohérence | PASS |
+| Captures | `scripts/check.mjs` : 40 captures + contrôles | PASS |
+
+### Problèmes connus
+
+- Authentification de démonstration uniquement : comptes en dur, cookie non signé, pas de vraie gestion de session.
+- L'admin est une SPA : il n'existe pas de routes `/admin/<module>`, donc les tests d'URL directe par module ne s'appliquent pas.
+- La synchronisation inter-onglets passe par l'événement `storage` : elle fonctionne entre onglets d'un même contexte navigateur (localStorage partagé), pas entre contextes séparés.
+- Données et overrides stockés en `localStorage` ; coordonnées et certains liens restent des placeholders de démonstration.
+- Le chatbot est à règles déterministes, pas un modèle génératif.
+- `docs/references/` et les maquettes de référence ne sont pas présents dans le dépôt.

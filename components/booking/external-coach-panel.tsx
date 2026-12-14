@@ -284,6 +284,7 @@ export function ExternalCoachPanel({initialSpace}: {initialSpace?: string}) {
             <Field label={t('name')} htmlFor="ext-name">
               <Input
                 id="ext-name"
+                data-testid="ext-name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder={t('namePlaceholder')}
@@ -294,6 +295,7 @@ export function ExternalCoachPanel({initialSpace}: {initialSpace?: string}) {
             <Field label={t('phone')} htmlFor="ext-phone">
               <Input
                 id="ext-phone"
+                data-testid="ext-phone"
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
                 placeholder={t('phonePlaceholder')}

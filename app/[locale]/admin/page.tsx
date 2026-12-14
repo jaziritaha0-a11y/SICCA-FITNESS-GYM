@@ -1,7 +1,9 @@
 import type {Metadata} from 'next';
+import {redirect} from 'next/navigation';
 import {getTranslations, setRequestLocale} from 'next-intl/server';
 import {requireLocale} from '@/i18n/require-locale';
-import {AdminConsole} from '@/components/admin/admin-console';
+import {AdminShell} from '@/components/admin/admin-shell';
+import {getAdminSession} from '@/lib/admin/server-session';
 
 export async function generateMetadata({
   params
@@ -26,6 +28,10 @@ export default async function Page({
   const {locale: localeParam} = await params;
   const locale = requireLocale(localeParam);
   setRequestLocale(locale);
+  const session = await getAdminSession();
+  if (!session) {
+    redirect(`/${locale}/admin/login`);
+  }
 
-  return <AdminConsole locale={locale} />;
+  return <AdminShell session={session} />;
 }

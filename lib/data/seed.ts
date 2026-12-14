@@ -15,6 +15,7 @@ import {coaches, plans, spaces} from './seed-catalog';
 
 const DAY = 86_400_000;
 export const DEMO_TODAY_ISO = '2026-12-15';
+export const DEMO_NOW_ISO = '2026-12-15T18:00:00.000Z';
 const TODAY = new Date(`${DEMO_TODAY_ISO}T12:00:00.000Z`);
 
 function mulberry32(seed: number) {
@@ -336,6 +337,15 @@ for (const challenge of challenges) {
     const member = pick(members);
     challengeEntries.push({id: `entry-${pad(challengeEntries.length + 1)}`, challengeId: challenge.id, memberId: member.id, name: member.fullName, phone: member.phone, score: int(10, 100), joinedAt: moment(int(3, 30), 18)});
   }
+}
+const finishedWinner = challengeEntries
+  .filter((entry) => entry.challengeId === 'chal-003')
+  .sort((a, b) => b.score - a.score)[0];
+const finishedChallenge = challenges.find((challenge) => challenge.id === 'chal-003');
+if (finishedWinner && finishedChallenge) {
+  finishedChallenge.winnerEntryId = finishedWinner.id;
+  finishedChallenge.winnerReward = finishedChallenge.reward;
+  finishedChallenge.closedAt = '2026-11-30T20:00:00.000Z';
 }
 
 const questionSeed: Array<[string, 'fr' | 'ar']> = [

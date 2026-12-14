@@ -188,6 +188,9 @@ export interface Challenge {
   reward: LocalizedText;
   period: ChallengePeriod;
   status: 'upcoming' | 'active' | 'finished';
+  winnerEntryId?: ID;
+  winnerReward?: LocalizedText;
+  closedAt?: string;
 }
 
 export interface ChallengeEntry {

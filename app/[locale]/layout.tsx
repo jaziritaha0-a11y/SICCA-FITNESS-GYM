@@ -4,9 +4,7 @@ import {hasLocale, NextIntlClientProvider} from 'next-intl';
 import {getMessages, getTranslations, setRequestLocale} from 'next-intl/server';
 import {Barlow_Condensed, Cairo, Inter} from 'next/font/google';
 import {routing} from '@/i18n/routing';
-import {Header} from '@/components/layout/header';
-import {Footer} from '@/components/layout/footer';
-import {Chatbot} from '@/components/chatbot/chatbot';
+import {SiteChrome} from '@/components/layout/site-chrome';
 import {AppProviders} from '@/components/providers/app-providers';
 import '../globals.css';
 
@@ -97,20 +95,7 @@ export default async function LocaleLayout({
       <body>
         <NextIntlClientProvider messages={messages}>
           <AppProviders>
-            <a
-              href="#main-content"
-              className="sr-only z-[100] rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:start-4 focus:top-4"
-            >
-              {t('skipToContent')}
-            </a>
-            <div className="flex min-h-screen flex-col">
-              <Header />
-              <main id="main-content" className="flex-1 pt-20">
-                {children}
-              </main>
-              <Footer />
-              <Chatbot />
-            </div>
+            <SiteChrome skipLabel={t('skipToContent')}>{children}</SiteChrome>
           </AppProviders>
         </NextIntlClientProvider>
       </body>
