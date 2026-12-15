@@ -8,6 +8,12 @@ export type AdminModule =
   | 'coaches'
   | 'challenges'
   | 'questions'
+  | 'purchases'
+  | 'expenses'
+  | 'profit'
+  | 'receipts'
+  | 'activityJournal'
+  | 'exports'
   | 'settings';
 
 export type AdminNotificationType =

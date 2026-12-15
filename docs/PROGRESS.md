@@ -210,3 +210,138 @@
 - Données et overrides stockés en `localStorage` ; coordonnées et certains liens restent des placeholders de démonstration.
 - Le chatbot est à règles déterministes, pas un modèle génératif.
 - `docs/references/` et les maquettes de référence ne sont pas présents dans le dépôt.
+
+## Étape 5 — Finitions, Démonstration, Légal, PWA/SEO, Déploiement, Audit final
+
+### Fait
+
+- **Page démo** : `/demo` (hors menu) avec 8 étapes de présentation navigables, bilingue FR/AR, bouton « Réinitialiser la démo » (`repository.resetDemo()`)
+- **Pages légales** : `/mentions-legales` et `/politique-confidentialite` (bilingues FR/AR, modèles à compléter par juriste)
+- **PWA** : `public/manifest.json` complet (name, short_name, icons 192/512, theme_color #E10600, background_color, display standalone), favicon links + apple-touch-icon + theme-color meta dans `app/[locale]/layout.tsx`
+- **SEO** : Metadata par page/langue, `alternates.languages` (hreflang), sitemap.xml bilingue (44 URLs), robots.txt (allow all, disallow /admin), JSON-LD LocalBusiness dans layout
+- **Performance** : `next.config.ts` — formats AVIF/WebP, deviceSizes responsive, `optimizePackageImports` (lucide-react, @radix-ui/*), compression gzip, fonts preload/preconnect
+- **Corrections accessibilité i18n** : `components/ui/dialog.tsx`, `sheet.tsx`, `toast.tsx` — labels `sr-only` traduits via `useTranslations('common').close`
+- **Correction i18n admin** : `components/admin/admin-settings.tsx` — labels réseaux sociaux (Instagram/Facebook/TikTok) remplacés par clés de traduction
+- **Documentation** : `README.md` mis à jour (Vercel, Netlify, Docker, variables env, checklist pré-prod), `docs/FINAL_REPORT.md` livré, `docs/TEST-REPORT.md` complet
+- **Tests finaux** : `npm run build` ✅, `npm run lint` ✅, `npm run typecheck` ✅, `npm run smoke` ✅, `npx playwright test` → **32/32 PASS**, `node scripts/check.mjs` → **64/64 captures PASS** (admin 40 + public 24)
+- **Traductions** : 1109 clés FR = 1109 clés AR, 0 manquantes
+
+### Résultat final
+
+| Critère | Statut |
+|---------|--------|
+| Build production | ✅ PASS |
+| Lint / Typecheck | ✅ PASS |
+| Tests Playwright (32) | ✅ 32/32 PASS |
+| Smoke test | ✅ PASS |
+| Captures layout (64) | ✅ PASS |
+| Traductions complètes | ✅ 1109/1109 |
+| Accessibilité (labels fermetures) | ✅ CORRIGÉ |
+| Pages légales | ✅ CRÉÉES (modèles) |
+| PWA Manifest | ✅ PRÉSENT |
+| SEO complet | ✅ PRÉSENT |
+| Déploiement doc | ✅ README mis à jour |
+
+**✅ MVP STEP 5 TERMINÉ — PRÊT POUR PRÉ-PRODUCTION**
+
+## Étape 6 — Mini-ERP admin (achats, dépenses, résultat, reçus, journal, exports)
+
+### Fait
+
+- **6 nouveaux modules admin** : Achats & Fournisseurs, Dépenses, Résultat & Marges, Reçus, Journal d'activité, Exports. Navigation latérale, rôles admin/coach, et traductions FR/AR (RTL) conservés.
+- **Achats & Fournisseurs** : fournisseurs (CRUD), bons de commande multi-lignes (produit, quantité, coût unitaire), réception avec entrée de stock automatique et mouvement `in`, suggestions de réapprovisionnement sous le seuil d'alerte.
+- **Dépenses** : catégories, dépenses ponctuelles et récurrentes, filtres par catégorie/mois, totaux et répartition.
+- **Résultat & Marges** : revenus (abonnements, boutique, coachs externes) − coût des achats consommés (coût moyen pondéré) − dépenses, marge par produit, point de mort, courbe sur 6 mois.
+- **Reçus** : génération automatique à la validation d'un coach externe et au retrait d'une commande boutique, numérotation `X-AAAA-NNNN`, bilingue FR/AR et impression.
+- **Journal d'activité** : agrégation des actions (connexions, validations, changements de prix, mouvements de stock, réceptions d'achats) avec filtres.
+- **Exports CSV** : abonnés, ventes boutique, dépenses et résultat du mois.
+- **Hydratation** : `lib/hooks/use-demo-data.ts` réécrit avec `useSyncExternalStore` (snapshot stable + `getServerSnapshot`, attend `hydrated`) pour éviter l'affichage des données seed périmées.
+- **Sélecteurs de test** : `data-testid` stables sur les onglets Boutique (produits/commandes), Réservations (demandes/planning), le formulaire d'achat, les cartes de résultat, les lignes/reçus et les boutons d'impression.
+- **Robustesse dates** : `formatDate` normalise l'entrée (`slice(0, 10)`) pour accepter les dates ISO avec heure (corrige `Invalid time value` sur les achats, reçus, journal, etc.).
+- **Correctif reçus** : `renderReceipt` n'est plus appelé avec `null` (évite le crash `reading 'locale'` à l'ouverture du module).
+- **Traductions AR** : ajout des clés `admin.nav` manquantes (`purchases`, `expenses`, `profit`, `receipts`, `activityJournal`, `exports`).
+- **Tests** :
+  - `scripts/e2e.mjs` : sélecteurs admin réels + nouveau scénario « achat fournisseur → réception/stock → baisse du bénéfice → reçu → journal », exécuté en FR et AR.
+  - `scripts/screens.mjs` : connexion admin compatible mobile (drawer) + captures des 7 modules admin en FR/AR × 390/1440.
+
+### Vérifications
+
+- `npm run typecheck` : OK
+- `npm run lint` : OK, 0 erreur, 0 avertissement (code mort supprimé : imports/vars inutilisés dans 6 fichiers mini-ERP)
+- `npm run build` : OK
+- `npm run e2e` : OK — `FR/AR e2e ok` + `FR/AR purchase flow ok`
+- `npm run smoke` : OK (routes, RTL, comptages, persistance contact, SEO)
+- `npm run screens` : OK — captures des 7 modules admin (FR/AR × 390/1440) dans `docs/screens`
+- `npx playwright test` : **45/45 PASS** (dont `role-security.spec.ts`, `coherence-profit.spec.ts`, `hydration.spec.ts`)
+- `node scripts/check.mjs` : **64/64 PASS** — étendu aux 6 modules mini-ERP (achats, dépenses, profit, reçus, journal, exports) en FR/AR × 390/1440 ; le contrôle de titre accepte h1 (modules historiques) ou h2 PanelHeader (nouveaux modules)
+- Encodage : scan octet des fichiers `app, components, lib, messages, lib/data` — 0 mojibake (`â€`, `Ã©`, `Ã¨`, `Ø`, U+FFFD), 0 incohérence FR/AR (1291/1291 clés) ; aucun texte à corriger
+- `NEXT_PUBLIC_SITE_URL` : déjà `http://localhost:3000` par défaut dans `layout.tsx`, `robots.ts`, `sitemap.ts`, JSON-LD (conforme)
+- Espaces : 7 espaces actifs dans `seed-catalog.ts` → 14 pages de détail statiques (`/[locale]/espaces/[slug]` × 2 locales) ; l'ancien décompte « 13 » est erroné, aucune suppression effectuée (conservé tel quel sur demande de Titou)
+- Lighthouse mobile (production, `npm run start -p 3500`) : `/fr` perf 88 / a11y 96 / bp 100 / seo 100 ; `/ar` identique (FCP 915 ms, LCP 1898 ms, CLS 0, TBT ~450 ms). Rapports : `lighthouse-fr-mobile.html/json`, `lighthouse-ar-mobile.html/json`. Rapport uniquement, aucune correction appliquée.
+- i18n : tous les libellés en dur des 6 modules mini-ERP remplacés par clés de traduction (fr.json / ar.json, arabe clair, chiffres occidentaux)
+- Accessibilité Next.js : `data-scroll-behavior="smooth"` ajouté sur `<html>` dans `app/[locale]/layout.tsx` ; avertissement `Detected scroll-behavior: smooth on the <html> element` absent des logs `npm run dev` après chargement de `/fr`
+
+### Problèmes connus
+
+- Les nouveaux modules restent des démonstrations locales (localStorage), sans comptabilité officielle ni TVA.
+- Les exports CSV sont générés côté client à partir des données de démonstration.
+- Items visuels non inspectables par l'IA : contrastes, logo, cibles tactiles (marqués « non vérifié » dans TEST-REPORT.md).
+
+## Étape 5C — Régression et corrections ciblées (post mini-ERP)
+
+### Fait
+
+- **Sauvegarde** : `C:\Users\User\Downloads\sicca-backups\2026-12-15-avant-5C` (robocopy, exit 1 = succès, 316 fichiers, 35,7 Mo ; exclu `node_modules`, `.next`, `.git` ; contient app, components, lib, messages, lib/data, public, scripts, docs).
+- Sauvegarde pré-i18n : `C:\Users\User\Downloads\sicca-backups\2026-12-15-125016-avant-i18n`.
+- **Build / typecheck / lint** : OK après toutes les modifications (0 erreur, 0 avertissement).
+- **Étape 2 — Rôles** : trou et correction réels — `admin-shell.tsx` `navigate()` bloque le coach hors `coachModules` ; `admin-topbar.tsx` filtre les notifications coach (`bookings, members, questions, challenges`) ; `tests/role-security.spec.ts` réécrit (11 modules admin-only, marqueurs, tentatives d'URL `?module=` / `#` FR+AR, clic sur chaque notification coach sans fuite de contenu admin, cloche admin contient alertes stock). Testids ajoutés : `admin-notification-${id}`, `expense-add/amount/date/description/save`, `exports-list`, `activity-journal-table`.
+- **Étape 3 — Cohérence résultat** : `tests/coherence-profit.spec.ts` — reimplémentation indépendante du P&L (abonnements/boutique/coach externe/services − COGS coût moyen pondéré − dépenses) ; assert `profit-card-value` = `Math.round(expected)` avant/après achat UI (NutriTunisia, Whey Gold Standard 2kg, qty 10, coût 500 → 5000) et après dépense UI (100 DT, 2026-12-15, `Test cohérence 5C`) ; dépenses salaire agrégées (pas de `employeeName/memberName/coachId/personName`, pas de noms complets membre/coach).
+- **Étape 4 — Hydratation** : `tests/hydration.spec.ts` — aucune alerte de mismatch sur les 16 modules FR/AR ; aucune valeur du jeu seed (prix de dépense, numéro de reçu) visible après hydratation (sentinelles injectées dans `localStorage`, enregistrement frame par rAF depuis `addInitScript`).
+- **Étape 5 — Encodage** : aucun mojibake (`â€`, `Ã©`, `Ã¨`, `Ø`, U+FFFD) dans `app, components, lib, messages, lib/data` ; traductions FR/AR cohérentes (1291/1291). Rien à corriger.
+- **Étape 6 — URL site** : `NEXT_PUBLIC_SITE_URL` vaut déjà `http://localhost:3000` par défaut (canonical, hreflang, OG, sitemap, robots, JSON-LD). Rien à corriger.
+- **Étape 7 — Espaces** : 7 espaces actifs → 14 pages détail statiques ; décompte « 13 » erroné, rien supprimé (conservé tel quel sur demande de Titou).
+- **Étape 8 — Lint** : 43 `no-unused-vars` supprimés (code mort évident dans les 6 fichiers mini-ERP + `lib/admin/analytics.ts` et `actions.ts`) → 0 avertissement.
+- **Étape 9 — Lighthouse** : audits mobile `/fr` et `/ar` effectués (rapport uniquement). Aucune correction appliquée (règle : pas de correction sans approbation).
+- **Régression complète** : `npm run e2e` (FR/AR + purchase flow) OK, `npm run smoke` OK, `npx playwright test` 45/45 OK, `npm run build` OK.
+
+## Étape 5C — Rapport final
+
+### (a) Coach ne peut pas ouvrir les modules admin (y compris les 6 nouveaux)
+`tests/role-security.spec.ts` : le coach ne voit pas en sidebar et ne peut pas ouvrir par l'URL (`?module=`, `#`, FR et AR) les 11 modules admin-only, dont les 6 mini-ERP (Achats & Fournisseurs, Dépenses, Résultat & Marges, Reçus, Journal d'activité, Exports). Le clic sur chaque notification coach ne révèle aucun contenu admin. La cloche admin contient bien les alertes stock/achats. Corrections appliquées : garde de `navigate()` dans `admin-shell.tsx` et filtrage des notifications dans `admin-topbar.tsx`. Résultat : **PASS**.
+
+### (b) Lighthouse mobile `/fr` et `/ar`
+Audit en production (`npm run start -p 3500`), Chromium mobile, rapport uniquement (aucune correction appliquée) :
+- `/fr` : Performance 88, Accessibilité 96, Bonnes pratiques 100, SEO 100 (FCP 915 ms, LCP 1898 ms, CLS 0, TBT 451 ms)
+- `/ar` : Performance 88, Accessibilité 96, Bonnes pratiques 100, SEO 100 (FCP 915 ms, LCP 1898 ms, CLS 0, TBT 452 ms)
+Rapports : `lighthouse-fr-mobile.html/json`, `lighthouse-ar-mobile.html/json`.
+
+### (c) Textes mal encodés trouvés et corrigés
+Scan octet de `app, components, lib, messages, lib/data` : **0 mojibake** (`â€`, `Ã©`, `Ã¨`, `Ø`, U+FFFD) ; fichiers en UTF-8 valide. Aucun texte à corriger (l'affichage `d�cembre` observé précédemment était un artefact de l'encodage de la console PowerShell, pas du fichier).
+
+### (d) Valeur de `NEXT_PUBLIC_SITE_URL`
+Déjà `http://localhost:3000` par défaut dans `layout.tsx` (metadataBase, canonical, hreflang, OG), `robots.ts`, `sitemap.ts` et le JSON-LD LocalBusiness. Conforme (pas de nom de domaine tiers). Aucun changement.
+
+### (e) Contrôle de cohérence du bénéfice
+`tests/coherence-profit.spec.ts` : réimplémentation indépendante du P&L (abonnements + boutique + coachs externes + services − COGS coût moyen pondéré − dépenses). Assertion `profit-card-value` = `Math.round(expected)` : avant achat, après achat UI (NutriTunisia, Whey Gold Standard 2kg, qty 10, coût 500 → 5 000 DT), et après dépense UI (100 DT, 2026-12-15, `Test cohérence 5C`). Dépenses salaire vérifiées agrégées (2 lignes 15 000 DT, aucun champ `employeeName/memberName/coachId/personName`, aucun nom complet membre/coach). Résultat : **PASS**.
+
+### (f) Ce qui n'a pas pu être testé
+- Items visuels non inspectables par l'IA (marqués « non vérifié ») : contrastes couleurs (≥ 4.5:1), visibilité du logo sur fond sombre, cibles tactiles ≥ 44 px.
+- Lighthouse mesuré sur `localhost:3500`, pas sur l'URL de production finale.
+- Relecture arabe par locuteur natif non effectuée (à faire par Titou).
+
+### À FAIRE PAR TITOU
+- Vrai numéro WhatsApp, adresse physique, horaires réels (placeholders dans `AppSettings`)
+- Photos réelles et fichier source du logo (`public/brand`)
+- Relecture arabe par un locuteur natif
+- Validation juridique des mentions légales / politique de confidentialité
+- Clés/comptes production (Analytics, Sentry, email, SMS)
+- Variables d'environnement `NEXT_PUBLIC_SITE_URL` en production
+
+### À TRANSMETTRE À CLAUDE
+- Nouveaux tests : `tests/hydration.spec.ts`, `tests/coherence-profit.spec.ts`, `tests/role-security.spec.ts` (réécrit)
+- Corrections minimales 5C : `components/admin/admin-receipts.tsx`, `lib/booking.ts`, `components/admin/admin-shell.tsx`, `components/admin/admin-topbar.tsx` + testids sur 6 fichiers mini-ERP
+- i18n : 6 composants mini-ERP + clés manquantes dans `messages/fr.json` et `messages/ar.json`
+- `scripts/check.mjs` étendu aux 6 modules mini-ERP (64 vérifications)
+- `app/[locale]/layout.tsx` : `data-scroll-behavior="smooth"` sur `<html>`
+- Rapports Lighthouse : `lighthouse-fr-mobile.{html,json}`, `lighthouse-ar-mobile.{html,json}`
+- Sauvegardes : `C:\Users\User\Downloads\sicca-backups\2026-12-15-avant-5C` et `...-2026-12-15-125016-avant-i18n`

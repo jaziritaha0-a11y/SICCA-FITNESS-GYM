@@ -59,6 +59,18 @@ function minutes(value) {
   return hours * 60 + mins;
 }
 
+function amount(text) {
+  return Number(text.replace(/[^\d-]/g, '')) || 0;
+}
+
+async function loginAdmin(page, locale) {
+  await page.goto(`${BASE}/${locale}/admin/login`, {waitUntil: 'networkidle'});
+  await page.getByTestId('admin-demo-admin').click();
+  await page.getByTestId('admin-login-submit').click();
+  await page.waitForURL(`${BASE}/${locale}/admin`);
+  await page.getByTestId('admin-nav-overview').waitFor();
+}
+
 async function runScenario(browser, locale) {
   const tag = locale === 'fr' ? 'FR' : 'AR';
   const name = `E2E ${tag}`;
@@ -220,29 +232,48 @@ async function runScenario(browser, locale) {
   const chat = afterChat.chatQuestions.find((item) => item.question === question);
   assert(chat?.status === 'forwarded', 'chat question should be forwarded');
 
-  await page.goto(`${BASE}/${locale}/admin`, {waitUntil: 'networkidle'});
-  await page.getByRole('tab').nth(1).click();
-  await page.getByTestId(`admin-booking-${slotCode}`).waitFor();
-  await page.getByTestId(`admin-booking-${extCode}`).waitFor();
-  await page.getByRole('tab').nth(2).click();
-  const orderCard = page.getByTestId(`admin-order-${order.id}`);
-  await orderCard.waitFor();
-  await orderCard.getByRole('button').first().click();
-  await page.getByTestId('admin-cancel-confirm').click();
-  const afterCancel = await waitState(
+  await loginAdmin(page, locale);
+  await page.getByTestId('admin-overview-panel').waitFor({timeout: 10000});
+
+  await page.getByTestId('admin-nav-bookings').click();
+  // Default tab: pending requests should contain the external coach booking.
+  await page.getByTestId(`admin-booking-${extCode}`).waitFor({timeout: 15000});
+  // Planning tab should contain the confirmed slot booking.
+  await page.getByTestId('bookings-tab-planning').click();
+  await page.getByTestId(`admin-booking-${slotCode}`).waitFor({timeout: 15000});
+
+  await page.getByTestId('admin-nav-shop').click();
+  await page.getByTestId('shop-tab-orders').click();
+  await page.getByTestId(`order-row-${order.id}`).waitFor();
+  await page.getByTestId(`order-pickup-${order.id}`).click();
+  const afterPickup = await waitState(
     page,
     (state) =>
-      state.orders.find((item) => item.id === order.id)?.status === 'cancelled',
-    'order cancellation'
+      state.orders.find((item) => item.id === order.id)?.status === 'picked_up',
+    'order pickup'
   );
-  const restored = afterCancel.products.find((product) => product.id === 'prod-01').stock;
-  assert(restored === initialStock, 'cancelled order did not restore stock');
-  await page.getByRole('tab').nth(3).click();
-  await page.getByTestId(`admin-entry-${entry.id}`).waitFor();
-  await page.getByRole('tab').nth(4).click();
-  await page.getByTestId(`admin-question-${chat.id}`).waitFor();
-  await page.getByRole('tab').nth(5).click();
-  await page.getByTestId('crowd-override-piscine').selectOption('high');
+  const stockAfterPickup = afterPickup.products.find(
+    (product) => product.id === 'prod-01'
+  ).stock;
+  assert(
+    stockAfterPickup === initialStock - 1,
+    'picked up order should keep the sold stock decremented'
+  );
+  assert(
+    afterPickup.receipts.some(
+      (receipt) => receipt.type === 'shop' && receipt.referenceId === order.id
+    ),
+    'picking up an order should generate a shop receipt'
+  );
+
+  await page.getByTestId('admin-nav-challenges').click();
+  await page.getByTestId(`challenge-detail-${entry.challengeId}`).waitFor();
+
+  await page.getByTestId('admin-nav-questions').click();
+  await page.getByTestId(`question-${chat.id}`).waitFor();
+
+  await page.getByTestId('admin-nav-spaces').click();
+  await page.getByTestId('space-override-space-piscine').selectOption('high');
   await waitState(
     page,
     (state) => state.settings.crowdOverrides['space-piscine'] === 'high',
@@ -256,13 +287,167 @@ async function runScenario(browser, locale) {
   console.log(`${tag} e2e ok`);
 }
 
+async function runPurchaseFlow(browser, locale) {
+  const tag = locale === 'fr' ? 'FR' : 'AR';
+  const customer = `Achat ${tag}`;
+  const errors = [];
+  const context = await browser.newContext({
+    viewport: {width: 1440, height: 1000},
+    locale: locale === 'fr' ? 'fr-FR' : 'ar-TN',
+    acceptDownloads: true
+  });
+  const page = await context.newPage();
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  // 1. Create a shop order for prod-01 from the storefront.
+  await page.goto(`${BASE}/${locale}/boutique`, {waitUntil: 'networkidle'});
+  await page.getByTestId('quick-add-prod-01').click();
+  await page.getByTestId('cart-open').click();
+  await page.fill('#cart-name', customer);
+  await page.fill('#cart-phone', '20 123 456');
+  await page.selectOption('#cart-pickup', {index: 0});
+  await page.getByTestId('cart-submit').click();
+  await page.getByTestId('cart-success-number').waitFor();
+  const orderLabel = (await page.getByTestId('cart-success-number').innerText()).trim();
+  const afterOrder = await waitState(
+    page,
+    (state) => state.orders.some((order) => order.id.toUpperCase() === orderLabel),
+    'purchase-flow shop order'
+  );
+  const order = afterOrder.orders.find(
+    (item) => item.id.toUpperCase() === orderLabel
+  );
+  assert(order, 'shop order missing');
+  const stockBefore = afterOrder.products.find(
+    (product) => product.id === 'prod-01'
+  ).stock + 1;
+
+  // 2. Login as admin and validate the order (generates a shop receipt).
+  await loginAdmin(page, locale);
+  await page.getByTestId('admin-nav-shop').click();
+  await page.getByTestId('shop-tab-orders').click();
+  await page.getByTestId(`order-pickup-${order.id}`).click();
+  const afterPickup = await waitState(
+    page,
+    (state) =>
+      state.orders.find((item) => item.id === order.id)?.status === 'picked_up',
+    'purchase-flow pickup'
+  );
+  const receipt = afterPickup.receipts.find(
+    (item) => item.type === 'shop' && item.referenceId === order.id
+  );
+  assert(receipt, 'shop receipt not generated');
+
+  // 3. Record the current monthly profit from the Profit module.
+  await page.getByTestId('admin-nav-profit').click();
+  await page.getByTestId('profit-card-value').waitFor();
+  await page.waitForTimeout(1100);
+  const profitBefore = amount(
+    await page.getByTestId('profit-card-value').innerText()
+  );
+
+  // 4. Register a supplier purchase with a high unit cost for prod-01.
+  await page.getByTestId('admin-nav-purchases').click();
+  await page.getByTestId('purchases-tab-purchases').click();
+  await page.getByTestId('purchase-add').click();
+  await page.getByTestId('purchase-supplier').click();
+  await page.getByRole('option', {name: /NutriTunisia/}).click();
+  await page.getByTestId('purchase-line-add').click();
+  await page.getByTestId('purchase-line-product').click();
+  await page.getByRole('option', {name: /Whey Gold Standard 2kg/}).click();
+  await page.getByTestId('purchase-line-qty').fill('10');
+  await page.getByTestId('purchase-line-cost').fill('500');
+  await page.getByTestId('purchase-line-confirm').click();
+  await page.getByTestId('purchase-save').click();
+  const afterPurchase = await waitState(
+    page,
+    (state) =>
+      state.purchases.some(
+        (item) => item.status === 'ordered' && item.totalCost === 5000
+      ),
+    'purchase created'
+  );
+  const purchase = afterPurchase.purchases.find(
+    (item) => item.status === 'ordered' && item.totalCost === 5000
+  );
+  assert(purchase, 'purchase order not created');
+  assert(
+    afterPurchase.products.find((product) => product.id === 'prod-01').stock ===
+      stockBefore - 1,
+    'ordering a purchase should not change stock'
+  );
+
+  // 5. Receive the purchase: stock increases by the ordered quantity.
+  await page.getByTestId(`purchase-receive-${purchase.id}`).click();
+  const afterReceive = await waitState(
+    page,
+    (state) =>
+      state.purchases.find((item) => item.id === purchase.id)?.status ===
+      'received',
+    'purchase received'
+  );
+  const stockAfterReceive = afterReceive.products.find(
+    (product) => product.id === 'prod-01'
+  ).stock;
+  assert(
+    stockAfterReceive === stockBefore - 1 + 10,
+    `stock after reception=${stockAfterReceive}`
+  );
+  assert(
+    afterReceive.stockMovements.some(
+      (movement) =>
+        movement.productId === 'prod-01' &&
+        movement.type === 'in' &&
+        movement.reason.includes(purchase.id)
+    ),
+    'purchase reception should log a stock movement'
+  );
+
+  // 6. Profit decreases because the weighted purchase cost went up.
+  await page.getByTestId('admin-nav-profit').click();
+  await page.getByTestId('profit-card-value').waitFor();
+  await page.waitForTimeout(1100);
+  const profitAfter = amount(
+    await page.getByTestId('profit-card-value').innerText()
+  );
+  assert(
+    profitAfter < profitBefore,
+    `profit did not decrease: ${profitBefore} -> ${profitAfter}`
+  );
+
+  // 7. The generated receipt is present, numbered and printable.
+  await page.getByTestId('admin-nav-receipts').click();
+  const receiptRow = page.getByTestId(`receipt-row-${receipt.id}`);
+  await receiptRow.waitFor();
+  assert(
+    (await receiptRow.innerText()).includes(receipt.number),
+    'receipt number not rendered'
+  );
+  await page.getByTestId(`receipt-print-${receipt.id}`).click();
+
+  // 8. The activity journal logs the purchase reception.
+  await page.getByTestId('admin-nav-activityJournal').click();
+  await page.getByText(`Achat ${purchase.id}`).first().waitFor();
+
+  await context.close();
+  assert(errors.length === 0, `${tag} purchase flow console errors:\n${errors.join('\n')}`);
+  console.log(`${tag} purchase flow ok`);
+}
+
 let browser;
 try {
   await waitForServer();
   browser = await chromium.launch();
   await runScenario(browser, 'fr');
   await runScenario(browser, 'ar');
-  console.log('e2e ok: bookings, external coach, shop, challenges, chatbot, admin, crowd');
+  await runPurchaseFlow(browser, 'fr');
+  await runPurchaseFlow(browser, 'ar');
+  console.log(
+    'e2e ok: bookings, external coach, shop, challenges, chatbot, admin, crowd, purchase flow'
+  );
 } finally {
   if (browser) await browser.close();
   stopServer();

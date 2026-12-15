@@ -33,7 +33,7 @@ interface FormState {
   brand: string;
   category: ProductCategory;
   price: string;
-  cost: string;
+  costPrice: string;
   stock: string;
   alertThreshold: string;
   unit: string;
@@ -46,7 +46,7 @@ function initialState(product: Product | null): FormState {
     brand: product?.brand ?? '',
     category: product?.category ?? 'whey',
     price: product ? String(product.price) : '',
-    cost: product ? String(product.cost) : '',
+    costPrice: product ? String(product.costPrice) : '',
     stock: product ? String(product.stock) : '0',
     alertThreshold: product ? String(product.alertThreshold) : '5',
     unit: product?.unit ?? 'unité',
@@ -77,13 +77,14 @@ export function AdminProductPanel({
     event.preventDefault();
     setBusy(true);
     try {
-      await saveProduct({
+await saveProduct({
         id: product?.id,
         name: form.name,
         brand: form.brand,
         category: form.category,
         price: Number(form.price) || 0,
-        cost: Number(form.cost) || 0,
+        cost: Number(form.costPrice) || 0,
+        costPrice: Number(form.costPrice) || 0,
         stock: Number(form.stock) || 0,
         alertThreshold: Number(form.alertThreshold) || 0,
         unit: form.unit.trim() || 'unité',
@@ -153,13 +154,13 @@ export function AdminProductPanel({
                 required
               />
             </label>
-            <label className="block space-y-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+<label className="block space-y-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
               <span>{t('cost')} (DT)</span>
               <Input
                 type="number"
                 min={0}
-                value={form.cost}
-                onChange={(event) => set('cost', event.target.value)}
+                value={form.costPrice}
+                onChange={(event) => set('costPrice', event.target.value)}
                 className={inputClass}
               />
             </label>

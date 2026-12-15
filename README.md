@@ -194,3 +194,70 @@ utilise une clé séparée, **`sicca-cart-v1`**, et se réhydrate dans
 - Chiffres occidentaux dans les deux langues
 - Paiement en espèces uniquement, aucun paiement en ligne
 - Données de démonstration signalées dans l’interface
+
+## Déploiement
+
+### Vercel (recommandé)
+
+1. Connecter le dépôt à Vercel
+2. Configurer les variables d'environnement :
+   - `NEXT_PUBLIC_SITE_URL` : URL de production (ex: `https://siccafitness.tn`)
+3. Déployer — Vercel détecte Next.js automatiquement
+
+Le build utilise `next.config.ts` avec optimisations :
+- Images AVIF/WebP, tailles responsives
+- `optimizePackageImports` pour shadcn/ui, lucide-react, recharts
+- Compression gzip/brotli
+- Fonts préchargées via `next/font`
+
+### Netlify
+
+1. Connecter le dépôt à Netlify
+2. Build command : `npm run build`
+3. Output directory : `.next`
+4. Installer le plugin `@netlify/plugin-nextjs` pour le support Next.js complet
+5. Variables d'environnement :
+   - `NEXT_PUBLIC_SITE_URL` : URL de production
+6. Déployer
+
+### Docker (auto-hébergé)
+
+```dockerfile
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM node:20-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+EXPOSE 3000
+CMD ["node", "server.js"]
+```
+
+Dans `next.config.ts`, ajouter `output: 'standalone'` pour l'image Docker.
+
+### Variables d'environnement
+
+| Variable | Requis | Description |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Oui (prod) | URL canonique pour SEO, sitemap, OG |
+| `NEXT_TELEMETRY_DISABLED` | Non | Désactiver la télémétrie Next.js (`1`) |
+
+### Checklist pré-production
+
+- [ ] `NEXT_PUBLIC_SITE_URL` configuré
+- [ ] `npm run build` passe sans erreur
+- [ ] `npm run lint` passe sans avertissement
+- [ ] `npm run typecheck` passe
+- [ ] `npm run smoke` OK (routes, RTL, contact, SEO)
+- [ ] Favicon, OG image (1200×630), manifest.json présents
+- [ ] Pages légales : `/mentions-legales`, `/politique-confidentialite`
+- [ ] Page de démo `/demo` accessible (hors menu)
+- [ ] Console admin `/admin` en `noindex, nofollow`
+- [ ] Test Lighthouse mobile ≥ 90 (Performance, Accessibilité, Bonnes pratiques, SEO)

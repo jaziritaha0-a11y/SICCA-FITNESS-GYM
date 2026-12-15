@@ -54,5 +54,15 @@ export function buildNotifications(data: DemoData): AdminNotification[] {
       meta: question.locale.toUpperCase()
     });
   }
+  for (const purchase of data.purchases.filter((item) => item.status === 'ordered').slice(0, 5)) {
+    items.push({
+      id: `purchase-${purchase.id}`,
+      type: 'stock',
+      module: 'purchases',
+      at: purchase.orderedAt,
+      target: purchase.supplierName,
+      meta: `${purchase.lines.length} lignes · ${purchase.totalCost} DT`
+    });
+  }
   return items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 14);
 }

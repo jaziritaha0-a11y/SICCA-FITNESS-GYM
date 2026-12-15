@@ -43,6 +43,23 @@ function stopServer() {
   }
 }
 
+async function loginAdmin(page, locale) {
+  await page.goto(`${BASE_URL}/${locale}/admin/login`, {waitUntil: 'networkidle'});
+  await page.getByTestId('admin-demo-admin').click();
+  await page.getByTestId('admin-login-submit').click();
+  await page.waitForURL(`${BASE_URL}/${locale}/admin`);
+  await page.getByTestId('admin-menu').waitFor({state: 'attached'});
+}
+
+async function openAdminModule(page, viewport, testId) {
+  if (viewport.width < 1024) {
+    await page.getByTestId('admin-menu').click();
+    await page.locator(`[data-testid="${testId}"]:visible`).waitFor();
+  }
+  await page.locator(`[data-testid="${testId}"]:visible`).click();
+  await page.waitForTimeout(700);
+}
+
 async function captureFlow(browser, viewport, locale, name, setup, fullPage = false) {
   const page = await browser.newPage({
     viewport: {width: viewport.width, height: viewport.height},
@@ -142,10 +159,42 @@ try {
       });
 
       await captureFlow(browser, viewport, locale, 'admin-affluence', async (page) => {
-        await page.goto(`${BASE_URL}/${locale}/admin`, {waitUntil: 'networkidle'});
-        await page.getByRole('tab').nth(5).click();
-        await page.getByTestId('crowd-override-piscine').waitFor();
+        await loginAdmin(page, locale);
+        await openAdminModule(page, viewport, 'admin-nav-spaces');
+        await page.getByTestId('space-override-space-piscine').waitFor();
       }, true);
+    }
+  }
+
+  const adminModules = [
+    {name: 'overview', testId: 'admin-nav-overview'},
+    {name: 'purchases', testId: 'admin-nav-purchases'},
+    {name: 'expenses', testId: 'admin-nav-expenses'},
+    {name: 'profit', testId: 'admin-nav-profit'},
+    {name: 'receipts', testId: 'admin-nav-receipts'},
+    {name: 'activity-journal', testId: 'admin-nav-activityJournal'},
+    {name: 'exports', testId: 'admin-nav-exports'}
+  ];
+
+  for (const locale of locales) {
+    for (const viewport of viewports) {
+      const context = await browser.newContext({
+        viewport: {width: viewport.width, height: viewport.height},
+        deviceScaleFactor: 1,
+        locale: locale === 'fr' ? 'fr-FR' : 'ar-TN'
+      });
+      const page = await context.newPage();
+      await loginAdmin(page, locale);
+      for (const screen of adminModules) {
+        await openAdminModule(page, viewport, screen.testId);
+        await page.evaluate(() => document.fonts.ready);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.waitForTimeout(400);
+        const file = `docs/screens/admin-${screen.name}-${locale}-${viewport.name}.png`;
+        await page.screenshot({path: file, fullPage: true});
+        console.log(`Saved ${file}`);
+      }
+      await context.close();
     }
   }
 

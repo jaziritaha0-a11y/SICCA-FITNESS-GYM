@@ -194,6 +194,7 @@ export function AdminShop() {
               size="sm"
               variant={tab === 'products' ? 'default' : 'ghost'}
               onClick={() => setTab('products')}
+              data-testid="shop-tab-products"
             >
               <Package />
               {t('productsTab')}
@@ -203,6 +204,7 @@ export function AdminShop() {
               size="sm"
               variant={tab === 'orders' ? 'default' : 'ghost'}
               onClick={() => setTab('orders')}
+              data-testid="shop-tab-orders"
             >
               <ShoppingBag />
               {t('ordersTab')}

@@ -127,8 +127,8 @@ export function AdminBookings({session}: {session: AdminSession}) {
     }
   };
 
-  return (
-    <div className="space-y-4">
+return (
+    <div className="space-y-4" data-testid="admin-bookings-panel">
       <div>
         <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-primary">
           {t('eyebrow')}
@@ -168,6 +168,7 @@ export function AdminBookings({session}: {session: AdminSession}) {
             size="sm"
             variant={tab === 'requests' ? 'default' : 'outline'}
             onClick={() => setTab('requests')}
+            data-testid="bookings-tab-requests"
           >
             {t('requestsTab')}
             {pending.length ? <Badge variant="default">{pending.length}</Badge> : null}
@@ -177,6 +178,7 @@ export function AdminBookings({session}: {session: AdminSession}) {
             size="sm"
             variant={tab === 'planning' ? 'default' : 'outline'}
             onClick={() => setTab('planning')}
+            data-testid="bookings-tab-planning"
           >
             {t('planningTab')}
           </Button>
@@ -382,6 +384,7 @@ export function AdminBookings({session}: {session: AdminSession}) {
                         return (
                           <div
                             key={booking.id}
+                            data-testid={`admin-booking-${booking.code ?? booking.id}`}
                             title={`${booking.memberName} · ${booking.startTime}—${booking.endTime}`}
                             className={cn(
                               'absolute top-1.5 bottom-1.5 overflow-hidden rounded-md border px-1.5 py-1 text-[9px] leading-tight shadow-sm',

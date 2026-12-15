@@ -11,20 +11,23 @@ import '../globals.css';
 const inter = Inter({
   subsets: ['latin'],
   variable: '--font-sans',
-  display: 'swap'
+  display: 'swap',
+  preload: true
 });
 
 const barlow = Barlow_Condensed({
   subsets: ['latin'],
   weight: ['500', '600', '700', '800', '900'],
   variable: '--font-display',
-  display: 'swap'
+  display: 'swap',
+  preload: true
 });
 
 const cairo = Cairo({
   subsets: ['arabic', 'latin'],
   variable: '--font-arabic',
-  display: 'swap'
+  display: 'swap',
+  preload: true
 });
 
 export function generateStaticParams() {
@@ -64,6 +67,9 @@ export async function generateMetadata({
       images: ['/brand/sicca-logo.png'],
       locale: locale === 'ar' ? 'ar_TN' : 'fr_TN',
       type: 'website'
+    },
+    other: {
+      'font-display': 'swap'
     }
   };
 }
@@ -91,7 +97,17 @@ export default async function LocaleLayout({
       dir={dir}
       className={`${inter.variable} ${barlow.variable} ${cairo.variable}`}
       suppressHydrationWarning
+      data-scroll-behavior="smooth"
     >
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="manifest" href="/manifest.json" />
+        <meta name="theme-color" content="#dc2626" />
+        <link rel="apple-touch-icon" href="/brand/sicca-mark.png" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/brand/sicca-mark.png" />
+        <link rel="icon" type="image/png" sizes="16x16" href="/brand/sicca-mark.png" />
+      </head>
       <body>
         <NextIntlClientProvider messages={messages}>
           <AppProviders>

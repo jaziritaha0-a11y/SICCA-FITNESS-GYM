@@ -1,28 +1,26 @@
 'use client';
 
-import {useEffect, useState} from 'react';
-import {repository, SEED_DATA, type DemoData} from '@/lib/data';
+import {useSyncExternalStore} from 'react';
+import {SEED_DATA, type DemoData} from '@/lib/data';
+import {useDemoStore} from '@/lib/store/demo-store';
+
+function subscribe(listener: () => void) {
+  return useDemoStore.subscribe(listener);
+}
+
+function getSnapshot(): DemoData {
+  return useDemoStore.getState().data;
+}
+
+function getServerSnapshot(): DemoData {
+  return SEED_DATA;
+}
 
 export function useDemoData(): DemoData {
-  const [data, setData] = useState<DemoData>(SEED_DATA);
+  const hydrated = useDemoStore((state) => state.hydrated);
+  const data = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  useEffect(() => {
-    let active = true;
-
-    const load = () => {
-      void repository.snapshot().then((snapshot) => {
-        if (active) setData(snapshot);
-      });
-    };
-
-    load();
-    const unsubscribe = repository.subscribe(load);
-
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, []);
-
-  return data;
+  // Wait for localStorage rehydration before exposing live data so admin
+  // modules never render stale seed data instead of the persisted store.
+  return hydrated ? data : SEED_DATA;
 }

@@ -1,0 +1,27 @@
+{
+  "name": "SICCA FITNESS",
+  "short_name": "SICCA",
+  "description": "Votre club de fitness à Tunis - Musculation, Boxe, Piscine, Gymnastique",
+  "start_url": "/fr",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#dc2626",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/brand/sicca-mark.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/brand/sicca-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "categories": ["fitness", "health", "sports"],
+  "lang": "fr",
+  "dir": "ltr"
+}

@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import * as ToastPrimitive from '@radix-ui/react-toast';
+import {useTranslations} from 'next-intl';
 import {CheckCircle2, Info, TriangleAlert, X} from 'lucide-react';
 import {cn} from '@/lib/utils';
 
@@ -47,6 +48,7 @@ const variantIcons: Record<ToastVariant, React.ReactNode> = {
 export function ToastProvider({children}: {children: React.ReactNode}) {
   const [items, setItems] = React.useState<ToastItem[]>([]);
   const counter = React.useRef(0);
+  const t = useTranslations('common');
 
   const toast = React.useCallback((options: ToastOptions) => {
     counter.current += 1;
@@ -91,7 +93,7 @@ export function ToastProvider({children}: {children: React.ReactNode}) {
             </div>
             <ToastPrimitive.Close className="absolute end-3 top-3 rounded-sm p-1 text-muted-foreground transition-colors hover:text-foreground">
               <X className="size-4" />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">{t('close')}</span>
             </ToastPrimitive.Close>
           </ToastPrimitive.Root>
         ))}

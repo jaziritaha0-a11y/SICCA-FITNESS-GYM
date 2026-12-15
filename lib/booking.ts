@@ -49,7 +49,7 @@ export function formatDate(
   return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-TN-u-nu-latn' : 'fr-FR', {
     ...options,
     timeZone: 'UTC'
-  }).format(new Date(`${iso}T12:00:00.000Z`));
+  }).format(new Date(`${iso.slice(0, 10)}T12:00:00.000Z`));
 }
 
 export function timeToMinutes(value: string) {

@@ -1,4 +1,4 @@
-import type {DemoData, Member, Plan} from '@/lib/data/types';
+import type {DemoData, Member, Plan, Expense} from '@/lib/data/types';
 import {DEMO_TODAY_ISO} from '@/lib/data/seed';
 
 export type AdminPeriod = '7d' | '30d' | '6m';
@@ -251,4 +251,186 @@ export function coachMetrics(data: DemoData, coachId: string) {
       Math.round((4.1 + ((bookings.length * 7 + athletes.size * 3) % 9) / 10) * 10) / 10,
     weekly
   };
+}
+
+export function weightedAverageCost(data: DemoData, productId: string): number {
+  const purchases = data.purchases
+    .filter((p) => p.status === 'received')
+    .flatMap((p) => p.lines.filter((line) => line.productId === productId));
+  if (purchases.length === 0) return 0;
+  const totalQty = purchases.reduce((sum, line) => sum + line.quantity, 0);
+  const totalCost = purchases.reduce((sum, line) => sum + line.quantity * line.unitCost, 0);
+  return totalQty > 0 ? totalCost / totalQty : 0;
+}
+
+export function productMargins(data: DemoData): Array<{
+  productId: string;
+  name: string;
+  margin: number;
+  marginPercent: number;
+}> {
+  return data.products
+    .filter((p) => p.active)
+    .map((product) => {
+      const avgCost = weightedAverageCost(data, product.id);
+      const margin = product.price - avgCost;
+      const marginPercent = product.price > 0 ? (margin / product.price) * 100 : 0;
+      return {
+        productId: product.id,
+        name: product.name,
+        margin: Math.round(margin * 100) / 100,
+        marginPercent: Math.round(marginPercent * 10) / 10
+      };
+    })
+    .sort((a, b) => b.margin - a.margin);
+}
+
+export function topProfitableProducts(data: DemoData, limit = 5): Array<{
+  productId: string;
+  name: string;
+  margin: number;
+}> {
+  return productMargins(data)
+    .filter((m) => m.margin > 0)
+    .slice(0, limit)
+    .map((m) => ({productId: m.productId, name: m.name, margin: m.margin}));
+}
+
+export function shopMargin(data: DemoData, key: string): number {
+  const orders = data.orders.filter(
+    (order) => order.status === 'picked_up' && order.createdAt.startsWith(key)
+  );
+  let totalMargin = 0;
+  for (const order of orders) {
+    for (const item of order.items) {
+      const avgCost = weightedAverageCost(data, item.productId);
+      totalMargin += (item.unitPrice - avgCost) * item.quantity;
+    }
+  }
+  return Math.round(totalMargin * 100) / 100;
+}
+
+export function purchaseCostConsumed(data: DemoData, key: string): number {
+  const orders = data.orders.filter(
+    (order) => order.status === 'picked_up' && order.createdAt.startsWith(key)
+  );
+  let totalCost = 0;
+  for (const order of orders) {
+    for (const item of order.items) {
+      const avgCost = weightedAverageCost(data, item.productId);
+      totalCost += avgCost * item.quantity;
+    }
+  }
+  return Math.round(totalCost * 100) / 100;
+}
+
+export function monthlyExpenses(data: DemoData, key: string): number {
+  return data.expenses
+    .filter((expense) => expense.date.startsWith(key))
+    .reduce((sum, expense) => sum + expense.amount, 0);
+}
+
+export function monthlyRecurringExpenses(data: DemoData): number {
+  return data.expenses
+    .filter((expense) => expense.recurring)
+    .reduce((sum, expense) => sum + expense.amount, 0);
+}
+
+export function expensesByCategory(data: DemoData, key: string): Array<{
+  category: Expense['category'];
+  amount: number;
+  count: number;
+}> {
+  const categories: Record<Expense['category'], {amount: number; count: number}> = {
+    rent: {amount: 0, count: 0},
+    utilities: {amount: 0, count: 0},
+    pool_maintenance: {amount: 0, count: 0},
+    salaries: {amount: 0, count: 0},
+    marketing: {amount: 0, count: 0},
+    other: {amount: 0, count: 0}
+  };
+  for (const expense of data.expenses.filter((e) => e.date.startsWith(key))) {
+    const cat = categories[expense.category];
+    if (cat) {
+      cat.amount += expense.amount;
+      cat.count += 1;
+    }
+  }
+  return Object.entries(categories)
+    .filter(([, v]) => v.amount > 0 || v.count > 0)
+    .map(([category, v]) => ({category: category as Expense['category'], ...v}))
+    .sort((a, b) => b.amount - a.amount);
+}
+
+export function monthlyProfit(data: DemoData, key: string): {
+  revenue: number;
+  purchaseCost: number;
+  expenses: number;
+  profit: number;
+} {
+  const today = demoToday();
+  const todayIso = dateOnly(today);
+  const currentSubscriptions = subscriptionRevenue(data, todayIso);
+  const currentShop = shopRevenue(data, key);
+  const currentExternal = externalCoachRevenue(data, key);
+  const currentServices = serviceRevenue(data, key);
+  const revenue = currentSubscriptions + currentShop + currentExternal + currentServices;
+  const purchaseCost = purchaseCostConsumed(data, key);
+  const expenses = monthlyExpenses(data, key);
+  const profit = revenue - purchaseCost - expenses;
+  return {
+    revenue: Math.round(revenue * 100) / 100,
+    purchaseCost,
+    expenses,
+    profit: Math.round(profit * 100) / 100
+  };
+}
+
+export function breakevenRevenue(data: DemoData, key: string): number {
+  const fixedExpenses = data.expenses
+    .filter((e) => e.date.startsWith(key) && e.category !== 'marketing')
+    .reduce((sum, e) => sum + e.amount, 0);
+  const avgMarginPercent = productMargins(data).length
+    ? productMargins(data).reduce((sum, m) => sum + m.marginPercent, 0) / productMargins(data).length
+    : 0;
+  const shopRevenueCurrent = shopRevenue(data, key);
+  if (avgMarginPercent <= 0 || shopRevenueCurrent === 0) return fixedExpenses;
+  const shopMarginRate = avgMarginPercent / 100;
+  const subscriptionRevenueCurrent = subscriptionRevenue(data, dateOnly(demoToday()));
+  const otherRevenue = externalCoachRevenue(data, key) + serviceRevenue(data, key);
+  const variableCostCoverage = subscriptionRevenueCurrent + otherRevenue;
+  const remainingFixed = Math.max(0, fixedExpenses - variableCostCoverage);
+  return Math.round((remainingFixed / shopMarginRate + variableCostCoverage) * 100) / 100;
+}
+
+export function profitCurve(data: DemoData): Array<{key: string; value: number}> {
+  const today = demoToday();
+  return Array.from({length: 6}, (_, index) => {
+    const date = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 5 + index, 15, 12));
+    const key = monthKey(date);
+    const profit = monthlyProfit(data, key);
+    return {key, value: profit.profit};
+  });
+}
+
+export function reorderSuggestions(data: DemoData): Array<{
+  productId: string;
+  productName: string;
+  currentStock: number;
+  alertThreshold: number;
+  suggestedQty: number;
+}> {
+  return data.products
+    .filter((p) => p.active && p.stock <= p.alertThreshold)
+    .map((product) => {
+      const suggestedQty = Math.max(product.alertThreshold * 2 - product.stock, product.alertThreshold);
+      return {
+        productId: product.id,
+        productName: product.name,
+        currentStock: product.stock,
+        alertThreshold: product.alertThreshold,
+        suggestedQty
+      };
+    })
+    .sort((a, b) => a.currentStock - b.currentStock);
 }

@@ -153,7 +153,7 @@ export function AdminOverview({
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-testid="admin-overview-panel">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-primary">

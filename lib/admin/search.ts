@@ -31,7 +31,13 @@ export function searchAdmin(
           'spaces',
           'coaches',
           'challenges',
-          'questions'
+          'questions',
+          'purchases',
+          'expenses',
+          'profit',
+          'receipts',
+          'activityJournal',
+          'exports'
         ]
   );
   const coachBookings =
@@ -118,6 +124,18 @@ export function searchAdmin(
   }
   for (const challenge of data.challenges) {
     push('challenges', challenge.id, challenge.title[key], challenge.status, `${challenge.title.fr} ${challenge.title.ar}`);
+  }
+  for (const supplier of data.suppliers) {
+    push('purchases', supplier.id, supplier.name, supplier.contactName, `${supplier.name} ${supplier.contactName} ${supplier.phone} ${supplier.email}`);
+  }
+  for (const purchase of data.purchases) {
+    push('purchases', purchase.id, purchase.supplierName, `${purchase.totalCost} DT`, `${purchase.supplierName} ${purchase.id} ${purchase.status}`);
+  }
+  for (const expense of data.expenses) {
+    push('expenses', expense.id, expense.description, `${expense.amount} DT`, `${expense.description} ${expense.category} ${expense.amount}`);
+  }
+  for (const receipt of data.receipts) {
+    push('receipts', receipt.id, receipt.number, `${receipt.customerName} · ${receipt.total} DT`, `${receipt.number} ${receipt.customerName} ${receipt.type}`);
   }
 
   return results.slice(0, 14);

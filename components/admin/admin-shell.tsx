@@ -6,16 +6,20 @@ import {
   BadgePercent,
   CalendarCheck,
   Dumbbell,
+  FileSpreadsheet,
   LayoutDashboard,
   LogOut,
   MessageSquareText,
   PanelLeftClose,
   PanelLeftOpen,
+  Receipt,
   Settings2,
   ShoppingBag,
+  Truck,
   Trophy,
   UserCog,
   Users,
+  Wallet,
   X
 } from 'lucide-react';
 import {UserAvatar} from '@/components/ui/avatar';
@@ -38,6 +42,12 @@ import {AdminCoaches} from './admin-coaches';
 import {AdminChallenges} from './admin-challenges';
 import {AdminQuestions} from './admin-questions';
 import {AdminSettings} from './admin-settings';
+import {AdminPurchases} from './admin-purchases';
+import {AdminExpenses} from './admin-expenses';
+import {AdminProfit} from './admin-profit';
+import {AdminReceipts} from './admin-receipts';
+import {AdminActivityJournal} from './admin-activity-journal';
+import {AdminExports} from './admin-exports';
 import {useRouter} from '@/i18n/navigation';
 
 const icons = {
@@ -50,7 +60,13 @@ const icons = {
   coaches: UserCog,
   challenges: Trophy,
   questions: MessageSquareText,
-  settings: Settings2
+  settings: Settings2,
+  purchases: Truck,
+  expenses: Wallet,
+  profit: FileSpreadsheet,
+  receipts: Receipt,
+  activityJournal: MessageSquareText,
+  exports: FileSpreadsheet
 } as const;
 
 const adminModules: AdminModule[] = [
@@ -63,6 +79,12 @@ const adminModules: AdminModule[] = [
   'coaches',
   'challenges',
   'questions',
+  'purchases',
+  'expenses',
+  'profit',
+  'receipts',
+  'activityJournal',
+  'exports',
   'settings'
 ];
 
@@ -256,6 +278,7 @@ export function AdminShell({session}: {session: AdminSession}) {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const navigate = (module: AdminModule, query?: string) => {
+    if (session.role === 'coach' && !coachModules.includes(module)) return;
     setActive(module);
     setInitialQuery(query ?? '');
     setFocusNonce((value) => value + 1);
@@ -285,6 +308,12 @@ export function AdminShell({session}: {session: AdminSession}) {
     if (active === 'coaches') return <AdminCoaches key={moduleKey} />;
     if (active === 'challenges') return <AdminChallenges session={session} key={moduleKey} />;
     if (active === 'questions') return <AdminQuestions session={session} key={moduleKey} />;
+    if (active === 'purchases') return <AdminPurchases key={moduleKey} />;
+    if (active === 'expenses') return <AdminExpenses key={moduleKey} />;
+    if (active === 'profit') return <AdminProfit key={moduleKey} />;
+    if (active === 'receipts') return <AdminReceipts key={moduleKey} />;
+    if (active === 'activityJournal') return <AdminActivityJournal key={moduleKey} />;
+    if (active === 'exports') return <AdminExports key={moduleKey} />;
     return <AdminSettings session={session} key={moduleKey} />;
   })();
 

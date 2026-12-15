@@ -133,6 +133,7 @@ export interface Product {
   category: ProductCategory;
   price: number;
   cost: number;
+  costPrice: number;
   stock: number;
   alertThreshold: number;
   unit: string;
@@ -172,6 +173,78 @@ export interface StockMovement {
   quantity: number;
   reason: string;
   createdAt: string;
+}
+
+export interface Supplier {
+  id: ID;
+  name: string;
+  contactName: string;
+  phone: string;
+  email: string;
+  address: string;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface PurchaseLine {
+  productId: ID;
+  productName: string;
+  quantity: number;
+  unitCost: number;
+}
+
+export type PurchaseStatus = 'ordered' | 'received' | 'cancelled';
+
+export interface Purchase {
+  id: ID;
+  supplierId: ID;
+  supplierName: string;
+  lines: PurchaseLine[];
+  totalCost: number;
+  status: PurchaseStatus;
+  orderedAt: string;
+  receivedAt?: string;
+  notes?: string;
+  createdAt: string;
+}
+
+export type ExpenseCategory =
+  | 'rent'
+  | 'utilities'
+  | 'pool_maintenance'
+  | 'salaries'
+  | 'marketing'
+  | 'other';
+
+export interface Expense {
+  id: ID;
+  category: ExpenseCategory;
+  amount: number;
+  date: string;
+  description: string;
+  recurring: boolean;
+  recurringDay?: number;
+  createdAt: string;
+}
+
+export interface Receipt {
+  id: ID;
+  number: string;
+  type: 'subscription' | 'shop' | 'external_coach';
+  referenceId: ID;
+  customerName: string;
+  customerPhone: string;
+  items: Array<{
+    label: string;
+    quantity: number;
+    unitPrice: number;
+    total: number;
+  }>;
+  total: number;
+  paymentMethod: 'cash';
+  issuedAt: string;
+  issuedBy: string;
+  locale: 'fr' | 'ar';
 }
 
 export type ChallengePeriod = 'daily' | 'weekly' | 'monthly';
@@ -263,6 +336,10 @@ export interface DemoData {
   challengeEntries: ChallengeEntry[];
   chatQuestions: ChatQuestion[];
   settings: AppSettings;
+  suppliers: Supplier[];
+  purchases: Purchase[];
+  expenses: Expense[];
+  receipts: Receipt[];
 }
 
 export interface DemoMetrics {
@@ -278,4 +355,11 @@ export interface DemoMetrics {
   shopRevenue: number;
   newQuestions: number;
   planDistribution: Array<{planId: ID; name: LocalizedText; count: number; revenue: number}>;
+  monthlyProfit: number;
+  monthlyExpenses: number;
+  monthlyPurchaseCost: number;
+  shopMargin: number;
+  productMargins: Array<{productId: ID; name: string; margin: number; marginPercent: number}>;
+  topProfitableProducts: Array<{productId: ID; name: string; margin: number}>;
+  breakevenRevenue: number;
 }

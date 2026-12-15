@@ -6,13 +6,17 @@ import type {
   ChallengeEntry,
   ChatQuestion,
   Coach,
+  Expense,
   Member,
   Order,
   Plan,
   Product,
+  Purchase,
+  Receipt,
   Slot,
   Space,
-  StockMovement
+  StockMovement,
+  Supplier
 } from './types';
 import type {CrudRepository, Repository, SettingsRepository} from './repo';
 import {useDemoStore} from '@/lib/store/demo-store';
@@ -88,8 +92,12 @@ export const repository: Repository = {
   challenges: createCollection<Challenge>('challenges'),
   challengeEntries: createCollection<ChallengeEntry>('challengeEntries'),
   chatQuestions: createCollection<ChatQuestion>('chatQuestions'),
+  suppliers: createCollection<Supplier>('suppliers'),
+  purchases: createCollection<Purchase>('purchases'),
+  expenses: createCollection<Expense>('expenses'),
+  receipts: createCollection<Receipt>('receipts'),
   settings: settingsRepository,
-  async snapshot() {
+  snapshot() {
     return structuredClone(store().data);
   },
   subscribe(listener) {

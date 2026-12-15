@@ -177,7 +177,7 @@ export function AdminSettings({session}: {session: AdminSession}) {
                   />
                 </label>
                 <label className="block space-y-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  <span>Instagram</span>
+                  <span>{t('instagram')}</span>
                   <Input
                     value={form.instagram}
                     onChange={(event) => set('instagram', event.target.value)}
@@ -185,7 +185,7 @@ export function AdminSettings({session}: {session: AdminSession}) {
                   />
                 </label>
                 <label className="block space-y-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  <span>Facebook</span>
+                  <span>{t('facebook')}</span>
                   <Input
                     value={form.facebook}
                     onChange={(event) => set('facebook', event.target.value)}
@@ -193,7 +193,7 @@ export function AdminSettings({session}: {session: AdminSession}) {
                   />
                 </label>
                 <label className="block space-y-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  <span>TikTok</span>
+                  <span>{t('tiktok')}</span>
                   <Input
                     value={form.tiktok}
                     onChange={(event) => set('tiktok', event.target.value)}

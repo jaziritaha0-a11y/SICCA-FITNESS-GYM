@@ -6,13 +6,17 @@ import type {
   ChallengeEntry,
   ChatQuestion,
   Coach,
+  Expense,
   Member,
   Order,
   Plan,
   Product,
+  Purchase,
+  Receipt,
   Slot,
   Space,
-  StockMovement
+  StockMovement,
+  Supplier
 } from './types';
 
 export interface CrudRepository<T extends {id: string}> {
@@ -41,8 +45,12 @@ export interface Repository {
   challenges: CrudRepository<Challenge>;
   challengeEntries: CrudRepository<ChallengeEntry>;
   chatQuestions: CrudRepository<ChatQuestion>;
+  suppliers: CrudRepository<Supplier>;
+  purchases: CrudRepository<Purchase>;
+  expenses: CrudRepository<Expense>;
+  receipts: CrudRepository<Receipt>;
   settings: SettingsRepository;
-  snapshot(): Promise<DemoData>;
+  snapshot(): DemoData;
   subscribe(listener: () => void): () => void;
   resetDemo(): Promise<void>;
 }

@@ -4,11 +4,15 @@ import type {
   ChallengeEntry,
   ChatQuestion,
   DemoData,
+  Expense,
   Member,
   Order,
   Product,
+  Purchase,
+  Receipt,
   Slot,
-  StockMovement
+  StockMovement,
+  Supplier
 } from './types';
 import {DEFAULT_APP_SETTINGS} from './default-settings';
 import {coaches, plans, spaces} from './seed-catalog';
@@ -85,34 +89,35 @@ for (const plan of plans) {
   }
 }
 
-const productSeed: Array<[string, string, Product['category'], number, number, number, number, string]> = [
-  ['Whey Gold Standard 2kg', 'Optimum Nutrition', 'whey', 189, 150, 14, 5, 'pot'],
-  ['Impact Whey 1kg', 'MyProtein', 'whey', 119, 90, 8, 4, 'sachet'],
-  ['Whey Isolate 2kg', 'Nutrimuscle', 'whey', 209, 165, 3, 5, 'pot'],
-  ['Créatine Creapure 500g', 'Creapure', 'creatine', 89, 65, 22, 6, 'pot'],
-  ['Créatine Micronized 300g', 'BSN', 'creatine', 69, 50, 4, 5, 'pot'],
-  ['BCAA 2:1:1 400g', 'Scitec', 'bcaa', 99, 72, 12, 4, 'pot'],
-  ['BCAA Zero 30 doses', 'Scitec', 'bcaa', 79, 58, 2, 4, 'boîte'],
-  ['Barre protéinée Cookies', 'Barebells', 'bar', 30, 20, 40, 12, 'pièce'],
-  ['Barre Snickers Protein', 'Mars', 'bar', 12, 8, 55, 15, 'pièce'],
-  ['Shaker SICCA 700ml', 'SICCA', 'shaker', 25, 10, 30, 10, 'pièce'],
-  ['Smartshake Slim', 'Smartshake', 'shaker', 35, 18, 6, 8, 'pièce'],
-  ['Café espresso', 'SICCA Café', 'coffee', 4, 1, 120, 40, 'tasse'],
-  ['Café protéiné', 'SICCA Café', 'coffee', 12, 5, 25, 10, 'tasse'],
-  ['Boisson énergétique', 'Powerade', 'drink', 8, 4, 48, 15, 'bouteille'],
-  ['Eau minérale 1.5L', 'Safia', 'drink', 2, 1, 80, 24, 'bouteille'],
-  ['Jus d’orange frais', 'SICCA Café', 'drink', 6, 2, 36, 12, 'verre'],
-  ['Omega 3', 'MyProtein', 'supplement', 59, 40, 9, 5, 'boîte'],
-  ['Vitamine C 1000mg', 'NHCO', 'supplement', 39, 25, 7, 6, 'boîte']
+const productSeed: Array<[string, string, Product['category'], number, number, number, number, number, string]> = [
+  ['Whey Gold Standard 2kg', 'Optimum Nutrition', 'whey', 189, 150, 140, 14, 5, 'pot'],
+  ['Impact Whey 1kg', 'MyProtein', 'whey', 119, 90, 85, 8, 4, 'sachet'],
+  ['Whey Isolate 2kg', 'Nutrimuscle', 'whey', 209, 165, 160, 3, 5, 'pot'],
+  ['Créatine Creapure 500g', 'Creapure', 'creatine', 89, 65, 60, 22, 6, 'pot'],
+  ['Créatine Micronized 300g', 'BSN', 'creatine', 69, 50, 45, 4, 5, 'pot'],
+  ['BCAA 2:1:1 400g', 'Scitec', 'bcaa', 99, 72, 68, 12, 4, 'pot'],
+  ['BCAA Zero 30 doses', 'Scitec', 'bcaa', 79, 58, 55, 2, 4, 'boîte'],
+  ['Barre protéinée Cookies', 'Barebells', 'bar', 30, 20, 18, 40, 12, 'pièce'],
+  ['Barre Snickers Protein', 'Mars', 'bar', 12, 8, 7, 55, 15, 'pièce'],
+  ['Shaker SICCA 700ml', 'SICCA', 'shaker', 25, 10, 8, 30, 10, 'pièce'],
+  ['Smartshake Slim', 'Smartshake', 'shaker', 35, 18, 15, 6, 8, 'pièce'],
+  ['Café espresso', 'SICCA Café', 'coffee', 4, 1, 1, 120, 40, 'tasse'],
+  ['Café protéiné', 'SICCA Café', 'coffee', 12, 5, 4, 25, 10, 'tasse'],
+  ['Boisson énergétique', 'Powerade', 'drink', 8, 4, 3, 48, 15, 'bouteille'],
+  ['Eau minérale 1.5L', 'Safia', 'drink', 2, 1, 1, 80, 24, 'bouteille'],
+  ['Jus d’orange frais', 'SICCA Café', 'drink', 6, 2, 2, 36, 12, 'verre'],
+  ['Omega 3', 'MyProtein', 'supplement', 59, 40, 35, 9, 5, 'boîte'],
+  ['Vitamine C 1000mg', 'NHCO', 'supplement', 39, 25, 22, 7, 6, 'boîte']
 ];
 
-const products: Product[] = productSeed.map(([name, brand, category, price, cost, stock, alertThreshold, unit], index) => ({
+const products: Product[] = productSeed.map(([name, brand, category, price, cost, costPrice, stock, alertThreshold, unit], index) => ({
   id: `prod-${pad(index + 1, 2)}`,
   name,
   brand,
   category,
   price,
   cost,
+  costPrice,
   stock,
   alertThreshold,
   unit,
@@ -367,6 +372,241 @@ const chatQuestions: ChatQuestion[] = questionSeed.map(([question, locale], inde
   };
 });
 
+const suppliers: Supplier[] = [
+  {
+    id: 'sup-001',
+    name: 'NutriTunisia',
+    contactName: 'Mohamed Ben Ali',
+    phone: '+216 20 123 456',
+    email: 'contact@nutritunisia.tn',
+    address: 'Zone Industrielle, Tunis',
+    notes: 'Fournisseur principal protéines et compléments',
+    createdAt: '2026-01-15T09:00:00.000Z'
+  },
+  {
+    id: 'sup-002',
+    name: 'FitEquipment Pro',
+    contactName: 'Samira Trabelsi',
+    phone: '+216 21 234 567',
+    email: 'samira@fitequip.tn',
+    address: 'Berges du Lac, Tunis',
+    notes: 'Matériel fitness, shakers, accessoires',
+    createdAt: '2026-02-10T10:00:00.000Z'
+  },
+  {
+    id: 'sup-003',
+    name: 'Café SICCA Distribution',
+    contactName: 'Karim Gharbi',
+    phone: '+216 22 345 678',
+    email: 'karim@cafesicca.tn',
+    address: 'La Marsa, Tunis',
+    notes: 'Café en grains, boissons, eau minérale',
+    createdAt: '2026-03-05T08:30:00.000Z'
+  },
+  {
+    id: 'sup-004',
+    name: 'SportWear Tunisia',
+    contactName: 'Leila Mansour',
+    phone: '+216 23 456 789',
+    email: 'leila@sportwear.tn',
+    address: 'Centre Ville, Tunis',
+    notes: 'Barres protéinées, snacks healthy',
+    createdAt: '2026-04-20T11:00:00.000Z'
+  }
+];
+
+const purchases: Purchase[] = [
+  {
+    id: 'pur-001',
+    supplierId: 'sup-001',
+    supplierName: 'NutriTunisia',
+    lines: [
+      {productId: 'prod-01', productName: 'Whey Gold Standard 2kg', quantity: 20, unitCost: 140},
+      {productId: 'prod-02', productName: 'Impact Whey 1kg', quantity: 15, unitCost: 85},
+      {productId: 'prod-03', productName: 'Whey Isolate 2kg', quantity: 10, unitCost: 160}
+    ],
+    totalCost: 20 * 140 + 15 * 85 + 10 * 160,
+    status: 'received',
+    orderedAt: '2026-11-15T09:00:00.000Z',
+    receivedAt: '2026-11-18T14:30:00.000Z',
+    notes: 'Réception complète, stock mis à jour',
+    createdAt: '2026-11-15T09:00:00.000Z'
+  },
+  {
+    id: 'pur-002',
+    supplierId: 'sup-003',
+    supplierName: 'Café SICCA Distribution',
+    lines: [
+      {productId: 'prod-12', productName: 'Café espresso', quantity: 200, unitCost: 1},
+      {productId: 'prod-13', productName: 'Café protéiné', quantity: 50, unitCost: 4},
+      {productId: 'prod-14', productName: 'Boisson énergétique', quantity: 100, unitCost: 3},
+      {productId: 'prod-15', productName: 'Eau minérale 1.5L', quantity: 150, unitCost: 1},
+      {productId: 'prod-16', productName: 'Jus d’orange frais', quantity: 80, unitCost: 2}
+    ],
+    totalCost: 200 * 1 + 50 * 4 + 100 * 3 + 150 * 1 + 80 * 2,
+    status: 'received',
+    orderedAt: '2026-11-20T10:00:00.000Z',
+    receivedAt: '2026-11-21T11:00:00.000Z',
+    notes: 'Livraison café et boissons',
+    createdAt: '2026-11-20T10:00:00.000Z'
+  },
+  {
+    id: 'pur-003',
+    supplierId: 'sup-004',
+    supplierName: 'SportWear Tunisia',
+    lines: [
+      {productId: 'prod-08', productName: 'Barre protéinée Cookies', quantity: 60, unitCost: 18},
+      {productId: 'prod-09', productName: 'Barre Snickers Protein', quantity: 80, unitCost: 7}
+    ],
+    totalCost: 60 * 18 + 80 * 7,
+    status: 'received',
+    orderedAt: '2026-11-25T09:00:00.000Z',
+    receivedAt: '2026-11-26T15:00:00.000Z',
+    notes: 'Réassort barres protéinées',
+    createdAt: '2026-11-25T09:00:00.000Z'
+  },
+  {
+    id: 'pur-004',
+    supplierId: 'sup-002',
+    supplierName: 'FitEquipment Pro',
+    lines: [
+      {productId: 'prod-10', productName: 'Shaker SICCA 700ml', quantity: 30, unitCost: 8},
+      {productId: 'prod-11', productName: 'Smartshake Slim', quantity: 15, unitCost: 15}
+    ],
+    totalCost: 30 * 8 + 15 * 15,
+    status: 'ordered',
+    orderedAt: '2026-12-10T10:00:00.000Z',
+    notes: 'Commande en attente de livraison',
+    createdAt: '2026-12-10T10:00:00.000Z'
+  },
+  {
+    id: 'pur-005',
+    supplierId: 'sup-001',
+    supplierName: 'NutriTunisia',
+    lines: [
+      {productId: 'prod-04', productName: 'Créatine Creapure 500g', quantity: 25, unitCost: 60},
+      {productId: 'prod-05', productName: 'Créatine Micronized 300g', quantity: 15, unitCost: 45},
+      {productId: 'prod-06', productName: 'BCAA 2:1:1 400g', quantity: 20, unitCost: 68},
+      {productId: 'prod-07', productName: 'BCAA Zero 30 doses', quantity: 10, unitCost: 55},
+      {productId: 'prod-17', productName: 'Omega 3', quantity: 12, unitCost: 35},
+      {productId: 'prod-18', productName: 'Vitamine C 1000mg', quantity: 10, unitCost: 22}
+    ],
+    totalCost: 25 * 60 + 15 * 45 + 20 * 68 + 10 * 55 + 12 * 35 + 10 * 22,
+    status: 'received',
+    orderedAt: '2026-12-01T09:00:00.000Z',
+    receivedAt: '2026-12-03T12:00:00.000Z',
+    notes: 'Réassort créatine, BCAA, compléments',
+    createdAt: '2026-12-01T09:00:00.000Z'
+  }
+];
+
+const expenses: Expense[] = [
+  {id: 'exp-001', category: 'rent', amount: 8500, date: '2026-12-01', description: 'Loyer décembre 2026', recurring: true, recurringDay: 1, createdAt: '2026-12-01T08:00:00.000Z'},
+  {id: 'exp-002', category: 'utilities', amount: 1200, date: '2026-12-05', description: 'Électricité et eau - Novembre', recurring: true, recurringDay: 5, createdAt: '2026-12-05T09:00:00.000Z'},
+  {id: 'exp-003', category: 'pool_maintenance', amount: 800, date: '2026-12-10', description: 'Traitement piscine mensuel', recurring: true, recurringDay: 10, createdAt: '2026-12-10T10:00:00.000Z'},
+  {id: 'exp-004', category: 'salaries', amount: 15000, date: '2026-12-01', description: 'Salaires et charges - Décembre', recurring: true, recurringDay: 1, createdAt: '2026-12-01T08:00:00.000Z'},
+  {id: 'exp-005', category: 'marketing', amount: 2500, date: '2026-12-12', description: 'Publicité Facebook/Instagram', recurring: false, createdAt: '2026-12-12T14:00:00.000Z'},
+  {id: 'exp-006', category: 'other', amount: 450, date: '2026-12-08', description: 'Fournitures bureau et nettoyage', recurring: false, createdAt: '2026-12-08T11:00:00.000Z'},
+  {id: 'exp-007', category: 'rent', amount: 8500, date: '2026-11-01', description: 'Loyer novembre 2026', recurring: true, recurringDay: 1, createdAt: '2026-11-01T08:00:00.000Z'},
+  {id: 'exp-008', category: 'utilities', amount: 1150, date: '2026-11-05', description: 'Électricité et eau - Octobre', recurring: true, recurringDay: 5, createdAt: '2026-11-05T09:00:00.000Z'},
+  {id: 'exp-009', category: 'pool_maintenance', amount: 800, date: '2026-11-10', description: 'Traitement piscine mensuel', recurring: true, recurringDay: 10, createdAt: '2026-11-10T10:00:00.000Z'},
+  {id: 'exp-010', category: 'salaries', amount: 15000, date: '2026-11-01', description: 'Salaires et charges - Novembre', recurring: true, recurringDay: 1, createdAt: '2026-11-01T08:00:00.000Z'},
+  {id: 'exp-011', category: 'marketing', amount: 1800, date: '2026-11-15', description: 'Flyers et affichage local', recurring: false, createdAt: '2026-11-15T14:00:00.000Z'},
+  {id: 'exp-012', category: 'other', amount: 320, date: '2026-11-08', description: 'Réparation petit matériel', recurring: false, createdAt: '2026-11-08T11:00:00.000Z'},
+  {id: 'exp-013', category: 'rent', amount: 8500, date: '2026-10-01', description: 'Loyer octobre 2026', recurring: true, recurringDay: 1, createdAt: '2026-10-01T08:00:00.000Z'},
+  {id: 'exp-014', category: 'utilities', amount: 1100, date: '2026-10-05', description: 'Électricité et eau - Septembre', recurring: true, recurringDay: 5, createdAt: '2026-10-05T09:00:00.000Z'},
+  {id: 'exp-015', category: 'pool_maintenance', amount: 800, date: '2026-10-10', description: 'Traitement piscine mensuel', recurring: true, recurringDay: 10, createdAt: '2026-10-10T10:00:00.000Z'},
+  {id: 'exp-016', category: 'salaries', amount: 15000, date: '2026-10-01', description: 'Salaires et charges - Octobre', recurring: true, recurringDay: 1, createdAt: '2026-10-01T08:00:00.000Z'},
+  {id: 'exp-017', category: 'marketing', amount: 2200, date: '2026-10-12', description: 'Campagne rentrée sportive', recurring: false, createdAt: '2026-10-12T14:00:00.000Z'},
+  {id: 'exp-018', category: 'other', amount: 280, date: '2026-10-08', description: 'Fournitures diverses', recurring: false, createdAt: '2026-10-08T11:00:00.000Z'}
+];
+
+const receipts: Receipt[] = [
+  {
+    id: 'rec-001',
+    number: 'REC-2026-0001',
+    type: 'subscription',
+    referenceId: 'mem-001',
+    customerName: 'Ahmed Ben Salah',
+    customerPhone: '+216 20 123 456',
+    items: [
+      {label: 'Abonnement Musculation - 1 mois', quantity: 1, unitPrice: 70, total: 70}
+    ],
+    total: 70,
+    paymentMethod: 'cash',
+    issuedAt: '2026-12-01T10:00:00.000Z',
+    issuedBy: 'Admin SICCA',
+    locale: 'fr'
+  },
+  {
+    id: 'rec-002',
+    number: 'REC-2026-0002',
+    type: 'shop',
+    referenceId: 'ord-001',
+    customerName: 'Ines Trabelsi',
+    customerPhone: '+216 21 234 567',
+    items: [
+      {label: 'Whey Gold Standard 2kg', quantity: 1, unitPrice: 189, total: 189},
+      {label: 'Shaker SICCA 700ml', quantity: 1, unitPrice: 25, total: 25}
+    ],
+    total: 214,
+    paymentMethod: 'cash',
+    issuedAt: '2026-12-05T14:30:00.000Z',
+    issuedBy: 'Admin SICCA',
+    locale: 'fr'
+  },
+  {
+    id: 'rec-003',
+    number: 'REC-2026-0003',
+    type: 'external_coach',
+    referenceId: 'book-001',
+    customerName: 'Coach Externe - Karim',
+    customerPhone: '+216 22 345 678',
+    items: [
+      {label: 'Séance Boxe - 1h (2 athlètes)', quantity: 1, unitPrice: 40, total: 40}
+    ],
+    total: 40,
+    paymentMethod: 'cash',
+    issuedAt: '2026-12-10T18:00:00.000Z',
+    issuedBy: 'Admin SICCA',
+    locale: 'fr'
+  },
+  {
+    id: 'rec-004',
+    number: 'REC-2026-0004',
+    type: 'subscription',
+    referenceId: 'mem-002',
+    customerName: 'Salma Gharbi',
+    customerPhone: '+216 23 456 789',
+    items: [
+      {label: 'Abonnement Piscine - 3 mois', quantity: 1, unitPrice: 324, total: 324}
+    ],
+    total: 324,
+    paymentMethod: 'cash',
+    issuedAt: '2026-12-12T09:00:00.000Z',
+    issuedBy: 'Admin SICCA',
+    locale: 'ar'
+  },
+  {
+    id: 'rec-005',
+    number: 'REC-2026-0005',
+    type: 'shop',
+    referenceId: 'ord-002',
+    customerName: 'Mohamed Jaziri',
+    customerPhone: '+216 24 567 890',
+    items: [
+      {label: 'Créatine Creapure 500g', quantity: 1, unitPrice: 89, total: 89},
+      {label: 'BCAA 2:1:1 400g', quantity: 1, unitPrice: 99, total: 99},
+      {label: 'Barre protéinée Cookies', quantity: 2, unitPrice: 30, total: 60}
+    ],
+    total: 248,
+    paymentMethod: 'cash',
+    issuedAt: '2026-12-14T16:00:00.000Z',
+    issuedBy: 'Admin SICCA',
+    locale: 'fr'
+  }
+];
+
 export const SEED_DATA: DemoData = {
   plans,
   spaces,
@@ -380,7 +620,11 @@ export const SEED_DATA: DemoData = {
   challenges,
   challengeEntries,
   chatQuestions,
-  settings: DEFAULT_APP_SETTINGS
+  settings: DEFAULT_APP_SETTINGS,
+  suppliers,
+  purchases,
+  expenses,
+  receipts
 };
 
 export const SEED_COUNTS = {
@@ -392,5 +636,9 @@ export const SEED_COUNTS = {
   orders: orders.length,
   bookings: bookings.length,
   challenges: challenges.length,
-  chatQuestions: chatQuestions.length
+  chatQuestions: chatQuestions.length,
+  suppliers: suppliers.length,
+  purchases: purchases.length,
+  expenses: expenses.length,
+  receipts: receipts.length
 } as const;

@@ -19,6 +19,12 @@ const adminModules = [
   {id: 'challenges', titleKey: 'admin.challenges.title', hasChart: false, testId: 'admin-challenges-list'},
   {id: 'questions', titleKey: 'admin.questions.title', hasChart: false, testId: 'admin-questions-list'},
   {id: 'settings', titleKey: 'admin.settings.title', hasChart: false, testId: 'admin-settings-form'},
+  {id: 'purchases', titleKey: 'admin.purchases.title', hasChart: false, testId: 'purchases-tab-suppliers'},
+  {id: 'expenses', titleKey: 'admin.expenses.title', hasChart: false, testId: 'expense-add'},
+  {id: 'profit', titleKey: 'admin.profit.title', hasChart: true, testId: 'profit-card-value'},
+  {id: 'receipts', titleKey: 'admin.receipts.title', hasChart: false, testId: 'receipt-row-rec-001'},
+  {id: 'activityJournal', titleKey: 'admin.activityJournal.title', hasChart: false, testId: 'activity-journal-table'},
+  {id: 'exports', titleKey: 'admin.exports.title', hasChart: false, testId: 'exports-list'},
 ];
 
 const locales = ['fr', 'ar'];
@@ -92,11 +98,8 @@ async function checkModule(page, module, locale, viewport) {
   await nav.waitFor({state: 'visible', timeout: 15000});
   await nav.click();
 
-  // Wait for the module heading (every module renders an h1)
-  await page
-    .getByRole('heading', {level: 1})
-    .first()
-    .waitFor({state: 'visible', timeout: 15000});
+  // Wait for the module heading (h1 dans les modules historiques, h2 PanelHeader dans les nouveaux modules mini-ERP)
+  await page.getByRole('heading').first().waitFor({state: 'visible', timeout: 15000});
   await page.waitForTimeout(600);
 
   // Check 1: No console errors
@@ -126,8 +129,8 @@ async function checkModule(page, module, locale, viewport) {
     }
   }
 
-  // Check 5: Module title present (from translations)
-  const title = await page.getByRole('heading', {level: 1}).first().innerText();
+  // Check 5: Module title present (from translations) - h1 dans les modules historiques, h2 (PanelHeader) dans les nouveaux modules mini-ERP
+  const title = await page.getByRole('heading').first().innerText();
   if (!title || title.trim().length === 0) {
     throw new Error('Module title not found');
   }
@@ -138,7 +141,8 @@ async function checkModule(page, module, locale, viewport) {
     const matches = text.match(/\d+[.,]?\d*/g);
     return matches ? matches.length : 0;
   });
-  if (numbers === 0) {
+  // Les exports ne rendent aucun indicateur numérique (génération de fichiers CSV uniquement)
+  if (numbers === 0 && module.id !== 'exports') {
     throw new Error('No calculated numbers found in module');
   }
 

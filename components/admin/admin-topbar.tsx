@@ -54,7 +54,12 @@ export function AdminTopbar({
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
   const notificationRef = useRef<HTMLDivElement>(null);
-  const notifications = useMemo(() => buildNotifications(data), [data]);
+  const notifications = useMemo(() => {
+    const items = buildNotifications(data);
+    if (session.role === 'admin') return items;
+    const allowed = new Set<AdminModule>(['bookings', 'members', 'questions', 'challenges']);
+    return items.filter((item) => allowed.has(item.module));
+  }, [data, session.role]);
   const results = useMemo(
     () => searchAdmin(data, locale, query, session.role, session.coachId),
     [data, locale, query, session.coachId, session.role]
@@ -208,6 +213,7 @@ export function AdminTopbar({
                         key={notification.id}
                         type="button"
                         onClick={() => selectNotification(notification)}
+                        data-testid={`admin-notification-${notification.id}`}
                         className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-start transition-colors hover:bg-secondary"
                       >
                         <span
